@@ -10,7 +10,7 @@ updates:
       - dependencies
       - github-actions
     commit-message:
-      prefix: chore
+      prefix: ci
       include: scope
     open-pull-requests-limit: 10
     allow:
