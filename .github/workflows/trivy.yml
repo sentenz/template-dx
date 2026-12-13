@@ -9,15 +9,14 @@ on:
   pull_request:
     branches:
       - main
-  release:
-    types: [created]
 
 permissions: {}
 
 jobs:
   trivy-fs-scan:
-    name: Trivy Action | Filesystem Scan
+    name: Trivy Action - Filesystem Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       security-events: write
@@ -28,49 +27,146 @@ jobs:
           persist-credentials: false
 
       - name: Run Trivy Filesystem Scan
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
+          exit-code: "1"
           scan-type: fs
           scan-target: "."
           format: sarif
           output: trivy-results.sarif
 
-      - name: Upload results to GitHub Security
-        if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - name: Retain SARIF report
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: trivy-results
+          path: trivy-results.sarif
+          retention-days: 30
+
+      - name: Upload results to GitHub Security
+        if: always() && hashFiles('trivy-results.sarif') != '' && (vars.TRIVY_UPLOAD_SARIF == 'true' || (github.event.repository.private == false && vars.TRIVY_UPLOAD_SARIF != 'false'))
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: trivy-filesystem
           sarif_file: trivy-results.sarif
         continue-on-error: false
 
   trivy-config-scan:
-    name: Trivy Action | Configuration Scan
+    name: Trivy Action - Configuration Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       security-events: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run Trivy Config Scan
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
+          exit-code: "1"
           scan-type: config
           scan-target: "."
           format: sarif
           output: trivy-iac.sarif
           severity: HIGH,CRITICAL
 
-      - name: Upload Trivy Config Scan
-        if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - name: Retain SARIF report
+        if: always() && hashFiles('trivy-iac.sarif') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: trivy-iac
+          path: trivy-iac.sarif
+          retention-days: 30
+
+      - name: Upload Trivy Config Scan
+        if: always() && hashFiles('trivy-iac.sarif') != '' && (vars.TRIVY_UPLOAD_SARIF == 'true' || (github.event.repository.private == false && vars.TRIVY_UPLOAD_SARIF != 'false'))
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: trivy-configuration
           sarif_file: trivy-iac.sarif
         continue-on-error: false
 
-  trivy-license-compliance:
-    name: Trivy Action | License Compliance
+  trivy-sbom-generation:
+    name: Trivy Action - SBOM Generation
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run SBOM Generation (CycloneDX)
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          scan-type: sbom-generate
+          scan-target: "."
+          format: cyclonedx
+          output: sbom.cdx.json
+          exit-code: "0"
+
+      - name: Run SBOM Generation (SPDX)
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          scan-type: sbom-generate
+          scan-target: "."
+          format: spdx-json
+          output: sbom.spdx.json
+          exit-code: "0"
+
+      - name: Upload SBOM artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-files
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            sbom.cdx.json
+            sbom.spdx.json
+
+  trivy-sbom-scan:
+    name: Trivy Action - SBOM Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: trivy-sbom-generation
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download SBOM artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom-files
+
+      - name: Scan SBOM for vulnerabilities
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          exit-code: "1"
+          scan-type: sbom
+          scan-target: sbom.cdx.json
+        continue-on-error: false
+
+      - name: Scan SPDX SBOM for vulnerabilities
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          exit-code: "1"
+          scan-type: sbom
+          scan-target: sbom.spdx.json
+
+  trivy-license-compliance:
+    name: Trivy Action - License Compliance
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -80,8 +176,9 @@ jobs:
           persist-credentials: false
 
       - name: Run License Compliance Scan
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
+          exit-code: "1"
           scan-type: fs
           scan-target: "."
           scanners: license

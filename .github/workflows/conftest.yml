@@ -12,6 +12,8 @@ on:
       - "**/*.json"
       - "**/*.toml"
       - "tests/policy/**"
+      - "**/Dockerfile*"
+      - "**/Containerfile*"
   pull_request:
     branches:
       - main
@@ -21,6 +23,8 @@ on:
       - "**/*.json"
       - "**/*.toml"
       - "tests/policy/**"
+      - "**/Dockerfile*"
+      - "**/Containerfile*"
 
 permissions: {}
 
@@ -28,6 +32,7 @@ jobs:
   conftest:
     name: Conftest Action
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -37,8 +42,9 @@ jobs:
           persist-credentials: false
 
       - name: Run Conftest
-        uses: sentenz/actions/conftest@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/conftest@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
+          path: "."
           policy-path: "./tests/policy"
           config-file: "./conftest.toml"
           fail-on-warn: "true"
