@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
 
       - name: Run Semgrep
-        uses: sentenz/actions/semgrep@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/semgrep@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
           config: "auto"
           metrics: "auto"
@@ -35,6 +35,6 @@ jobs:
 
       - name: Upload SARIF results
         if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: semgrep-results.sarif
