@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: SBOM
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+  # Select an existing release tag for a manual recovery run.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sbom-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  sbom:
+    name: Generate, Scan, Sign and Publish
+    if: github.ref_type == 'tag' && github.event.deleted != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Validate release tag
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Select a release tag in MAJOR.MINOR.PATCH format."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Generate SBOM (CycloneDX)
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          exit-code: "0"
+          scan-type: sbom-generate
+          scan-target: "."
+          format: cyclonedx
+          output: sbom.cdx.json
+
+      - name: Generate SBOM (SPDX)
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          exit-code: "0"
+          scan-type: sbom-generate
+          scan-target: "."
+          format: spdx-json
+          output: sbom.spdx.json
+
+      - name: Scan SBOM (SPDX)
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          exit-code: "1"
+          scan-type: sbom
+          scan-target: sbom.spdx.json
+        continue-on-error: false
+
+      - name: Scan SBOM (CycloneDX)
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          exit-code: "1"
+          scan-type: sbom
+          scan-target: sbom.cdx.json
+        continue-on-error: false
+
+      - name: Sign and Verify Artifacts
+        uses: sentenz/actions/sigstore@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        with:
+          identity: ${{ github.server_url }}/${{ github.workflow_ref }}
+          files: |
+            sbom.cdx.json
+            sbom.spdx.json
+
+      - name: Wait for GitHub Release publication on tag push
+        if: github.event_name == 'push'
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # Semantic-Release pushes the tag before creating the GitHub Release.
+          for attempt in {1..30}; do
+            if error=$(gh api --silent "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" 2>&1); then
+              exit 0
+            fi
+            if [[ "$error" != *"HTTP 404"* ]]; then
+              echo "$error" >&2
+              exit 1
+            fi
+            if (( attempt < 30 )); then
+              sleep 10
+            fi
+          done
+
+          echo "::warning::No GitHub Release found after waiting; signed SBOMs will be retained as artifacts. Dispatch recovery after publishing the release."
+          echo "missing=true" >> "$GITHUB_OUTPUT"
+
+      - name: Retain signed SBOMs for a tag without a release
+        if: steps.release.outputs.missing == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ github.ref_name }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            sbom.cdx.json
+            sbom.cdx.json.sigstore.json
+            sbom.spdx.json
+            sbom.spdx.json.sigstore.json
+
+      - name: Publish Release Assets
+        if: steps.release.outputs.missing != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" --clobber \
+            sbom.cdx.json sbom.cdx.json.sigstore.json \
+            sbom.spdx.json sbom.spdx.json.sigstore.json

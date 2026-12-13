@@ -8,11 +8,13 @@ on:
       - main
     paths:
       - "**/*.rego"
+      - ".github/workflows/regal.yml"
   pull_request:
     branches:
       - main
     paths:
       - "**/*.rego"
+      - ".github/workflows/regal.yml"
 
 permissions: {}
 
@@ -20,6 +22,7 @@ jobs:
   regal:
     name: Regal Action
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -29,7 +32,7 @@ jobs:
           persist-credentials: false
 
       - name: Run Regal
-        uses: sentenz/actions/regal@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/regal@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
           path: "./tests/policy"
-          regal-version: "latest"
+          regal-version: "0.43.0"

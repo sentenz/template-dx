@@ -4,27 +4,27 @@ name: TruffleHog
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
 
 permissions: {}
 
 jobs:
   trufflehog:
-    name: TruffleHog Action
+    name: TruffleHog Secret Scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
-    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Run TruffleHog
-        uses: sentenz/actions/trufflehog@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+      - name: Scan for secrets
+        uses: sentenz/actions/trufflehog@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
           path: ./
-          extra-args: --debug
+          trufflehog-version: 3.100.1

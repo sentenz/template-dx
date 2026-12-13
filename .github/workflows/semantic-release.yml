@@ -6,27 +6,24 @@ on:
   push:
     branches:
       - main
-      - next
-      - beta
-      - alpha
+
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-permissions: {}
-
 jobs:
   semantic-release:
     name: Semantic-Release Action
+    # Release commits must not contain [skip ci]: it can suppress tag workflows.
+    if: >-
+      github.event.deleted != true &&
+      !startsWith(github.event.head_commit.message, 'chore(release): version ')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-    outputs:
-      new-release-published: ${{ steps.release.outputs.new-release-published }}
-      new-release-version: ${{ steps.release.outputs.new-release-version }}
+      contents: read
     steps:
       - name: Checkout (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,23 +33,13 @@ jobs:
 
       - name: Run Semantic Release
         id: release
-        uses: sentenz/actions/semantic-release@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/semantic-release@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          # PAT-authored tags trigger downstream push.tags workflows.
+          github-token: ${{ secrets.RELEASE_TOKEN }}
           semantic-version: "25.0.3"
           extra-plugins: |
             @semantic-release/changelog@^6
             @semantic-release/git@^10
-            @semantic-release/npm@^13.1.1
             conventional-changelog-conventionalcommits@9.3.1
 
-  trigger:
-    name: Trigger Workflows
-    needs:
-      - semantic-release
-    if: always() && needs.semantic-release.outputs.new-release-published == 'true'
-    permissions:
-      contents: write
-    uses: ./.github/workflows/sbom.yml
-    with:
-      version: ${{ needs.semantic-release.outputs.new-release-version }}
