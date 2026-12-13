@@ -41,7 +41,9 @@ A Development Experience (DX) template providing a structured framework and esse
 
     - CI/CD
 
-      See the [CI/CD workflow guide](.github/README.md) for validation, security scanning, dependency updates, and signed release SBOMs.
+      ```yaml 
+       uses: .github/actions 
+       ```
 
     - Tasks
 
