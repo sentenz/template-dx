@@ -22,10 +22,18 @@ application language, deployment cluster, or container registry.
   variable to `false` to disable upload. Private repositories must explicitly
   set it to `true` and have code scanning enabled. SARIF reports are retained
   as workflow artifacts for 30 days when generated, independently of upload.
-- Semantic-Release uses `GITHUB_TOKEN` and explicitly dispatches the SBOM
-  workflow for its newly published tag. No release PAT or signing key is
-  required. The SBOM job uses GitHub OIDC and public Sigstore; do not use
-  public signing for confidential artifacts without reviewing disclosure.
+- `RELEASE_TOKEN`: a fine-grained personal access token scoped to this
+  repository with Contents, Issues and Pull requests read/write permissions.
+  Configure it as an Actions secret before merging. The token owner must be
+  allowed to push the release commit and tags under repository rules.
+  Semantic-Release uses this credential so GitHub emits native tag-push
+  workflow runs; the built-in `GITHUB_TOKEN` suppresses them. Do not add
+  `[skip ci]` to the release commit, because that can suppress the tag run.
+  The Semantic-Release job instead skips generated release commits via its
+  job condition. Other applicable branch checks may run on release commits.
+- The SBOM job uses GitHub OIDC and public Sigstore without a signing key;
+  do not use public signing for confidential artifacts without reviewing
+  disclosure.
 - Dependabot auto-merge requires repository auto-merge to be enabled and
   approval permissions to be configured; the existing verified-patch
   restrictions remain in effect.
@@ -36,8 +44,10 @@ For an existing release tag in `MAJOR.MINOR.PATCH` format, run
 `gh workflow run trivy-sbom-sigstore.yml --ref <tag>`.
 The workflow scans both SBOMs and verifies signatures before publishing
 `sbom.cdx.json`, `sbom.spdx.json` and their adjacent
-`.sigstore.json` bundles. A tag push without a GitHub release retains the
-signed artifacts in the workflow run instead. Re-running publication replaces
+`.sigstore.json` bundles. A tag push waits up to approximately five minutes
+for GitHub Release publication before retaining the signed artifacts in the
+workflow run instead. If publication occurs later, run the recovery command
+above. Re-running publication replaces
 the assets for the same tag.
 
 The signature certificate identity is the tag-specific workflow URL
