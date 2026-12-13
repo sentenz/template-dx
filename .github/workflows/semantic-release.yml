@@ -17,7 +17,9 @@ jobs:
   semantic-release:
     name: Semantic-Release Action
     # Release commits must not contain [skip ci]: it can suppress tag workflows.
-    if: github.event.deleted != true && !startsWith(github.event.head_commit.message, 'chore(release): version ')
+    if: >-
+      github.event.deleted != true &&
+      !startsWith(github.event.head_commit.message, 'chore(release): version ')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
