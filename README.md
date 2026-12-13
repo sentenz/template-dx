@@ -42,8 +42,8 @@ A Development Experience (DX) template providing a structured framework and esse
     - CI/CD
 
       ```yaml 
-       uses: .github/actions 
-       ```
+      uses: .github/actions 
+      ```
 
     - Tasks
 
