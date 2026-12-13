@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Generate SBOM (CycloneDX)
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
           scan-type: sbom-generate
           scan-target: "."
@@ -33,7 +33,7 @@ jobs:
           output: sbom.cdx.json
 
       - name: Generate SBOM (SPDX)
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
           scan-type: sbom-generate
           scan-target: "."
@@ -41,14 +41,14 @@ jobs:
           output: sbom.spdx.json
 
       - name: Scan SBOM (SPDX)
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
           scan-type: sbom
           scan-target: sbom.spdx.json
         continue-on-error: false
 
       - name: Scan SBOM (CycloneDX)
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
           scan-type: sbom
           scan-target: sbom.cdx.json
