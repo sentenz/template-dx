@@ -10,6 +10,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:
@@ -19,6 +23,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
       security-events: write
     steps:
       - name: Checkout
@@ -41,6 +46,7 @@ jobs:
           name: semgrep-results
           path: semgrep-results.sarif
           retention-days: 30
+          overwrite: true
 
       - name: Upload SARIF results
         if: always() && hashFiles('semgrep-results.sarif') != '' && (vars.SEMGREP_UPLOAD_SARIF == 'true' || (github.event.repository.private == false && vars.SEMGREP_UPLOAD_SARIF != 'false'))

@@ -8,12 +8,16 @@ on:
       - main
     paths:
       - ".devcontainer/**"
+      - "scripts/**"
+      - "Makefile"
       - ".github/workflows/devcontainer.yml"
   pull_request:
     branches:
       - main
     paths:
       - ".devcontainer/**"
+      - "scripts/**"
+      - "Makefile"
       - ".github/workflows/devcontainer.yml"
   workflow_dispatch:
 
