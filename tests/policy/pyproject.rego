@@ -19,7 +19,7 @@ deny_poetry_deps contains msg if {
 	some name, version in dependencies
 
 	not is_strict_semver(version)
-	msg := $"Dependency '${name}' uses ranged version specifier '${version}'. Pin to the exact semantic versioning tag like 'v1.2.3'."
+	msg := $"Dependency '${name}': pin version '${version}' to an exact SemVer tag (e.g. v1.2.3)."
 }
 
 # METADATA
@@ -35,7 +35,7 @@ deny_poetry_dev_deps contains msg if {
 	some name, version in dependencies
 
 	not is_strict_semver(version)
-	msg := $"Dev Dependency '${name}' uses ranged version specifier '${version}'. Pin to the exact semantic versioning tag like 'v1.2.3'."
+	msg := $"Dev dependency '${name}': pin version '${version}' to an exact SemVer tag (e.g. v1.2.3)."
 }
 
 is_strict_semver(v) if {
