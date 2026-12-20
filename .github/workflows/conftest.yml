@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
 
       - name: Run Conftest
-        uses: sentenz/actions/conftest@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        uses: sentenz/actions/conftest@7c146d1d7ddad30627aeb8eebfa405701f65ba42 # 1.8.7
         with:
           path: "."
           policy-path: "./tests/policy"

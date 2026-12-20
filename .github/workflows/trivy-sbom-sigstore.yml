@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Generate SBOM (CycloneDX)
-        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        uses: sentenz/actions/trivy@7c146d1d7ddad30627aeb8eebfa405701f65ba42 # 1.8.7
         with:
           exit-code: "0"
           scan-type: sbom-generate
@@ -48,7 +48,7 @@ jobs:
           output: sbom.cdx.json
 
       - name: Generate SBOM (SPDX)
-        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        uses: sentenz/actions/trivy@7c146d1d7ddad30627aeb8eebfa405701f65ba42 # 1.8.7
         with:
           exit-code: "0"
           scan-type: sbom-generate
@@ -57,7 +57,7 @@ jobs:
           output: sbom.spdx.json
 
       - name: Scan SBOM (SPDX)
-        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        uses: sentenz/actions/trivy@7c146d1d7ddad30627aeb8eebfa405701f65ba42 # 1.8.7
         with:
           exit-code: "1"
           scan-type: sbom
@@ -65,7 +65,7 @@ jobs:
         continue-on-error: false
 
       - name: Scan SBOM (CycloneDX)
-        uses: sentenz/actions/trivy@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        uses: sentenz/actions/trivy@7c146d1d7ddad30627aeb8eebfa405701f65ba42 # 1.8.7
         with:
           exit-code: "1"
           scan-type: sbom
@@ -73,7 +73,7 @@ jobs:
         continue-on-error: false
 
       - name: Sign and Verify Artifacts
-        uses: sentenz/actions/sigstore@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
+        uses: sentenz/actions/sigstore@7c146d1d7ddad30627aeb8eebfa405701f65ba42 # 1.8.7
         with:
           identity: ${{ github.server_url }}/${{ github.workflow_ref }}
           files: |
