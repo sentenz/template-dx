@@ -600,6 +600,34 @@ sast-cosign-verify:
 	$(SAST_COSIGN_ALIAS) verify-attestation --key cosign.pub --type cyclonedx "$(filter-out $@,$(MAKECMDGOALS))" > logs/sbom/sbom.cdx.intoto.jsonl 2> logs/sast/cosign-verify.log
 .PHONY: sast-cosign-verify
 
+# ─── CI/CD ────────────────────────────────────────────────────────────────────────────────────────
+
+# Usage: make cicd-act-list [CICD_ACT_WORKFLOW=<workflow-file>] [CICD_ACT_ARGS="<act-options>"]
+#        make cicd-act-run [CICD_ACT_EVENT=<event>] [CICD_ACT_WORKFLOW=<workflow-file>] [CICD_ACT_JOB=<job-id>] [CICD_ACT_ARGS="<act-options>"]
+#        make cicd-act-dry-run [CICD_ACT_EVENT=<event>] [CICD_ACT_WORKFLOW=<workflow-file>] [CICD_ACT_JOB=<job-id>] [CICD_ACT_ARGS="<act-options>"]
+CICD_ACT ?= act
+CICD_ACT_EVENT ?= push
+CICD_ACT_WORKFLOW ?=
+CICD_ACT_JOB ?=
+CICD_ACT_ARGS ?=
+CICD_ACT_WORKFLOW_ARGS = $(if $(strip $(CICD_ACT_WORKFLOW)),--workflows "$(CICD_ACT_WORKFLOW)")
+CICD_ACT_JOB_ARGS = $(if $(strip $(CICD_ACT_JOB)),--job "$(CICD_ACT_JOB)")
+
+## List local GitHub Actions workflows and jobs using act
+cicd-act-list:
+	$(CICD_ACT) --list $(CICD_ACT_WORKFLOW_ARGS) $(CICD_ACT_ARGS)
+.PHONY: cicd-act-list
+
+## Run GitHub Actions workflows locally using act
+cicd-act-run:
+	$(CICD_ACT) "$(CICD_ACT_EVENT)" $(CICD_ACT_WORKFLOW_ARGS) $(CICD_ACT_JOB_ARGS) $(CICD_ACT_ARGS)
+.PHONY: cicd-act-run
+
+## Dry-run GitHub Actions workflows locally using act
+cicd-act-dry-run:
+	$(CICD_ACT) "$(CICD_ACT_EVENT)" --dryrun $(CICD_ACT_WORKFLOW_ARGS) $(CICD_ACT_JOB_ARGS) $(CICD_ACT_ARGS)
+.PHONY: cicd-act-dry-run
+
 # ─── Static Site Generator (SSG) ─────────────────────────────────────────────────────────────────
 
 ### Setup documentation pages with MkDocs
